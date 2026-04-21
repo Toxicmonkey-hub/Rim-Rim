@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>RimWorld Grid</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: #111;
+      color: white;
+      text-align: center;
+    }
+
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(10, 30px);
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    .cell {
+      width: 30px;
+      height: 30px;
+      border: 1px solid #333;
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wall { background: #555; }
+    .room { background: #2a9d8f; }
+    .colonist { background: #e9c46a; }
+
+    button {
+      margin: 5px;
+      padding: 10px;
+      background: #264653;
+      color: white;
+      border: none;
+    }
+  </style>
+</head>
+
+<body>
+
+<h3>🏕️ RimWorld Grid Prototype</h3>
+
+<button onclick="toggleBuild()">🧱 Build Mode</button>
+<button onclick="nextTick()">⏭️ Tick</button>
+
+<div id="grid"></div>
+
+<p id="log"></p>
+
+<script>
+
+// ---------- WORLD ----------
+let world = {
+  size: 10,
+  grid: [],
+  buildMode: true,
+  colonist: { x: 5, y: 5, mood: 100 }
+};
+
+// ---------- INIT GRID ----------
+function init() {
+  for (let y = 0; y < 10; y++) {
+    let row = [];
+    for (let x = 0; x < 10; x++) {
+      row.push("empty");
+    }
+    world.grid.push(row);
+  }
+}
+init();
+
+// ---------- TOGGLE ----------
+function toggleBuild() {
+  world.buildMode = !world.buildMode;
+  log("Build mode: " + world.buildMode);
+}
+
+// ---------- CLICK TILE ----------
+function clickTile(x, y) {
+
+  if (world.buildMode) {
+    world.grid[y][x] = world.grid[y][x] === "wall" ? "empty" : "wall";
+  } else {
+    world.colonist.x = x;
+    world.colonist.y = y;
+  }
+
+  render();
+}
+
+// ---------- ROOM DETECTION ----------
+function detectRooms() {
+  for (let y = 0; y < 10; y++) {
+    for (let x = 0; x < 10; x++) {
+
+      if (world.grid[y][x] === "empty") {
+
+        let surrounded = (
+          (world.grid[y-1]?.[x] === "wall") &&
+          (world.grid[y+1]?.[x] === "wall") &&
+          (world.grid[y][x-1] === "wall") &&
+          (world.grid[y][x+1] === "wall")
+        );
+
+        if (surrounded) {
+          world.grid[y][x] = "room";
+        }
+      }
+    }
+  }
+}
+
+// ---------- TICK ----------
+function nextTick() {
+  detectRooms();
+
+  // mood system
+  let tile = world.grid[world.colonist.y][world.colonist.x];
+
+  if (tile === "room") {
+    world.colonist.mood += 5;
+  } else {
+    world.colonist.mood -= 2;
+  }
+
+  log("Mood: " + world.colonist.mood);
+  render();
+}
+
+// ---------- RENDER ----------
+function render() {
+
+  let html = "";
+
+  for (let y = 0; y < 10; y++) {
+    for (let x = 0; x < 10; x++) {
+
+      let cell = world.grid[y][x];
+      let cls = "cell";
+
+      if (cell === "wall") cls += " wall";
+      if (cell === "room") cls += " room";
+
+      if (world.colonist.x === x && world.colonist.y === y) {
+        cls += " colonist";
+      }
+
+      html += `<div class="${cls}" onclick="clickTile(${x},${y})"></div>`;
+    }
+  }
+
+  document.getElementById("grid").innerHTML = html;
+}
+
+function log(t) {
+  document.getElementById("log").innerText = t;
+}
+
+render();
+
+</script>
+
+</body>
+</html>
